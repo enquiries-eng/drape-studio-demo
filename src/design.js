@@ -18,8 +18,11 @@ export const BODY_PRESETS = {
   women:{name:'Women',height:176,chest:92,ribcage:78,waist:72,hips:98,inseam:80,shoulders:40},
   men:{name:'Men',height:178,chest:100,ribcage:88,waist:86,hips:100,inseam:82,shoulders:46}
 };
-export const DEFAULT = { garment:'aline', fabric:'cotton', colour:'#72516d', pattern:'solid', length:98, flare:65, ease:12, body:100, bodyType:'women',height:176,chest:92,ribcage:78,waist:72,hips:98,inseam:80,shoulders:40,fitChest:92,fitRibcage:78,fitWaist:72,fitHips:98,weight:140,stretch:12,stiffness:62 };
-export const LIMITS = { length:[40,118],flare:[0,100],ease:[0,40],body:[85,120],height:[145,200],chest:[70,140],ribcage:[60,115],waist:[55,135],hips:[75,150],inseam:[60,100],shoulders:[32,54],fitChest:[70,140],fitRibcage:[60,115],fitWaist:[55,135],fitHips:[75,150],weight:[60,400],stretch:[0,100],stiffness:[0,100] };
+export const DEFAULT = { garment:'aline', fabric:'cotton', colour:'#72516d', pattern:'solid', length:98, flare:65, ease:12, body:100, bodyType:'women',height:176,chest:92,ribcage:78,waist:72,hips:98,inseam:80,shoulders:40,fitChest:92,fitRibcage:78,fitWaist:72,fitHips:98,weight:140,stretch:12,stiffness:62,texture:'',textureScale:20,textureAngle:0,textureMirror:false };
+export const LIMITS = { length:[40,118],flare:[0,100],ease:[0,40],body:[85,120],height:[145,200],chest:[70,140],ribcage:[60,115],waist:[55,135],hips:[75,150],inseam:[60,100],shoulders:[32,54],fitChest:[70,140],fitRibcage:[60,115],fitWaist:[55,135],fitHips:[75,150],weight:[60,400],stretch:[0,100],stiffness:[0,100],textureScale:[3,150],textureAngle:[0,180] };
+export const FABRIC_ID=/^[a-z0-9-]{1,40}$/;
+const IMAGE_URL=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+export function validImage(value,max=500_000){return typeof value==='string' && value.length<max && IMAGE_URL.test(value) ? value : '';}
 export function normaliseDesign(input = {}) {
   if(!input || typeof input !== 'object' || Array.isArray(input)) input={};
   const d = {...DEFAULT};
@@ -28,6 +31,8 @@ export function normaliseDesign(input = {}) {
   if(Object.hasOwn(FABRICS,input.fabric)) d.fabric = input.fabric;
   if(typeof input.colour === 'string' && /^#[\da-f]{6}$/i.test(input.colour)) d.colour = input.colour;
   if(['solid','stripe','check'].includes(input.pattern)) d.pattern = input.pattern;
+  if(typeof input.texture === 'string' && FABRIC_ID.test(input.texture)) d.texture = input.texture;
+  if(typeof input.textureMirror === 'boolean') d.textureMirror = input.textureMirror;
   for(const [key,[min,max]] of Object.entries(LIMITS)) {
     const v = input[key];
     if(typeof v === 'number' && Number.isFinite(v)) d[key] = Math.max(min,Math.min(max,v));
@@ -65,6 +70,14 @@ export function parseCollection(text) {
     decision:['shortlist','revise','reject'].includes(item.decision)?item.decision:'shortlist',
     date:new Date().toISOString(),
     design:normaliseDesign(item.design),
-    image:typeof item.image === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(item.image) && item.image.length < 500_000 ? item.image : ''
+    image:validImage(item.image),
+    sketch:validImage(item.sketch,200_000)
   }));
+}
+// Photographed fabrics travel with an exported collection; each image is validated.
+export function parseFabrics(text) {
+  const data = JSON.parse(text);
+  if(!Array.isArray(data.fabrics)) return [];
+  return data.fabrics.slice(0,24).filter(f=>f && typeof f==='object' && FABRIC_ID.test(f.id) && validImage(f.image,1_500_000))
+    .map(f=>({id:f.id,name:String(f.name||'Fabric photo').slice(0,60),image:f.image}));
 }

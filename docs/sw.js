@@ -1,5 +1,5 @@
-const CACHE='drape-studio-v6-20261203';
-const ASSETS=['./','./index.html','./styles.c275553344bd.css','./app.dc82c69dab81.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const CACHE='drape-studio-v7-20261203';
+const ASSETS=['./','./index.html','./styles.927c73bfb430.css','./app.a7f09ea6e145.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('drape-studio-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',event=>{

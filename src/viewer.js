@@ -5,6 +5,29 @@ import {createHuman} from './human.js';
 import { FABRICS } from './design.js';
 import { CanvasRenderer } from './canvas-renderer.js';
 
+// Builds the drawn mesh from the simulated tubes. Each tube gets a duplicated seam
+// column at centre back, and UVs measured in metres from the unstretched cloth, so a
+// fabric photo can be shown at its real size: u runs around the body from centre
+// front, v runs down the garment.
+export function buildRenderMesh(cloth){
+  const map=[],uv=[],indices=[],rest=cloth.rest;
+  const dist=(a,b)=>Math.hypot(rest[a*3]-rest[b*3],rest[a*3+1]-rest[b*3+1],rest[a*3+2]-rest[b*3+2]);
+  for(const {start,rows,columns} of cloth.tubes){
+    const base=map.length,half=Math.floor(columns/2),down=new Float64Array(columns+1);
+    for(let r=0;r<=rows;r++){
+      const ids=[];for(let k=0;k<=columns;k++)ids.push(start+r*columns+(k+half)%columns);
+      let around=0;const arc=[0];for(let k=1;k<=columns;k++){around+=dist(ids[k-1],ids[k]);arc.push(around);}
+      const front=arc[columns-half];
+      for(let k=0;k<=columns;k++){
+        if(r)down[k]+=dist(ids[k],ids[k]-columns);
+        map.push(ids[k]);uv.push(arc[k]-front,-down[k]);
+        if(r<rows&&k<columns){const i=base+r*(columns+1)+k;indices.push(i,i+columns+1,i+1,i+1,i+columns+1,i+columns+2);}
+      }
+    }
+  }
+  return {map,uv,indices};
+}
+
 export class Viewer {
   constructor(container, design, onStatus) {
     this.container=container; this.onStatus=onStatus;this.running=true;this.breeze=false;this.wire=false;
@@ -49,35 +72,48 @@ export class Viewer {
     this.controls.target.set(0,design.height/200,0);
     if(this.garment){this.garment.geometry.dispose();this.scene.remove(this.garment);}
     this.cloth=new Cloth(design);this.accumulator=0;
-    const {columns,rows,pattern}=this.cloth,positions=new Float32Array(pattern?this.cloth.positions.length:(columns+1)*(rows+1)*3),uv=pattern?[...pattern.uv]:[],indices=pattern?[...pattern.triangles]:[];
-    if(!pattern)for(let r=0;r<=rows;r++)for(let c=0;c<=columns;c++) {
-      uv.push(c/columns,r/rows);
-      if(r<rows&&c<columns){const i=r*(columns+1)+c;indices.push(i,i+columns+1,i+1,i+1,i+columns+1,i+columns+2);}
-    }
-    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(indices);
+    const mesh=buildRenderMesh(this.cloth);this.map=mesh.map;
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(mesh.map.length*3),3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(mesh.uv,2));geometry.setIndex(mesh.indices);
     this.garment=new THREE.Mesh(geometry,this.clothMaterial);this.garment.castShadow=true;this.garment.receiveShadow=true;this.garment.frustumCulled=false;this.garment.visible=!this.bodyOnly;this.scene.add(this.garment);
     this.setAppearance(design);this.updateGeometry();this.onStatus('Settling fabric…');
   }
+  // A photographed fabric: a square canvas whose width represents design.textureScale cm.
+  setPhoto(photo){
+    if(this.photo?.texture)this.photo.texture.dispose();
+    this.photo=photo?{...photo,texture:null}:null;
+    if(this.photo){
+      const tex=new THREE.CanvasTexture(photo.canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.center.set(.5,.5);
+      tex.anisotropy=this.renderer.capabilities?.getMaxAnisotropy?.()||1;this.photo.texture=tex;
+    }
+    if(this.design)this.setAppearance(this.design);
+  }
   setAppearance(design) {
-    this.design={...design};this.clothMaterial.color.set(design.colour);this.clothMaterial.sheenColor.set(design.colour);
-    this.clothMaterial.roughness=FABRICS[design.fabric].roughness;
-    if(this.clothMaterial.map)this.clothMaterial.map.dispose();
+    this.design={...design};
+    if(this.clothMaterial.map&&this.clothMaterial.map!==this.photo?.texture)this.clothMaterial.map.dispose();
     this.clothMaterial.map=null;
-    if(design.pattern!=='solid'){
-      const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');
-      ctx.fillStyle='#fff';ctx.fillRect(0,0,128,128);ctx.fillStyle='#8c8c8c';ctx.fillRect(0,0,32,128);
-      if(design.pattern==='check'){ctx.fillStyle='#b4b4b4';ctx.fillRect(0,0,128,32);}
-      const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(9,12);tex.colorSpace=THREE.SRGBColorSpace;
-      this.clothMaterial.map=tex;
+    const photo=design.texture&&this.photo?.id===design.texture?this.photo:null;
+    this.clothMaterial.roughness=FABRICS[design.fabric].roughness;
+    if(photo){
+      const tex=photo.texture,wrap=design.textureMirror?THREE.MirroredRepeatWrapping:THREE.RepeatWrapping;
+      if(tex.wrapS!==wrap){tex.wrapS=tex.wrapT=wrap;tex.needsUpdate=true;}
+      tex.repeat.set(100/design.textureScale,100/design.textureScale);tex.rotation=design.textureAngle*Math.PI/180;
+      this.clothMaterial.map=tex;this.clothMaterial.color.set('#ffffff');this.clothMaterial.sheenColor.set(photo.average||'#ffffff').multiplyScalar(.6);
+    }else{
+      this.clothMaterial.color.set(design.colour);this.clothMaterial.sheenColor.set(design.colour);
+      if(design.pattern!=='solid'){
+        const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,128,128);ctx.fillStyle='#8c8c8c';ctx.fillRect(0,0,32,128);
+        if(design.pattern==='check'){ctx.fillStyle='#b4b4b4';ctx.fillRect(0,0,128,32);}
+        // UVs are in metres, so this gives a repeat of roughly 10 cm.
+        const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(10,10);tex.colorSpace=THREE.SRGBColorSpace;
+        this.clothMaterial.map=tex;
+      }
     }
     this.clothMaterial.needsUpdate=true;
   }
   updateGeometry(){
-    const {columns,rows,positions}=this.cloth,arr=this.garment.geometry.attributes.position.array;
-    if(this.cloth.pattern)arr.set(positions);else for(let r=0;r<=rows;r++)for(let c=0;c<=columns;c++){
-      const source=(r*columns+c%columns)*3,dest=(r*(columns+1)+c)*3;
-      arr[dest]=positions[source];arr[dest+1]=positions[source+1];arr[dest+2]=positions[source+2];
-    }
+    const positions=this.cloth.positions,map=this.map,arr=this.garment.geometry.attributes.position.array;
+    for(let i=0;i<map.length;i++){const s=map[i]*3,d=i*3;arr[d]=positions[s];arr[d+1]=positions[s+1];arr[d+2]=positions[s+2];}
     this.garment.geometry.attributes.position.needsUpdate=true;this.garment.geometry.computeVertexNormals();
   }
   animate(now){

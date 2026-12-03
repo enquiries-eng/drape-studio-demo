@@ -1,13 +1,14 @@
 import {bodySection,sectionPoint,legSection} from './body.js';
 // Supported preview meshes. These are not sewn production patterns.
 export function tailoredPattern(design,body,fit,columns=48){
-  const positions=[],triangles=[],uv=[],pins=[],regions=[];
+  const positions=[],triangles=[],uv=[],pins=[],regions=[],tubes=[];
   const addTube=(rows,point,pin,leg=0)=>{
     const start=positions.length/3;
     for(let r=0;r<=rows;r++)for(let c=0;c<columns;c++){
       const p=point(r/rows,c/columns*Math.PI*2);positions.push(p.x,p.y,p.z);uv.push(c/columns,r/rows);pins.push(pin(r,c)?1:0);regions.push(leg);
       if(r<rows){const a=start+r*columns+c,b=start+r*columns+(c+1)%columns,d=a+columns,e=b+columns;triangles.push(a,d,b,b,d,e);}
     }
+    tubes.push({start,rows,columns});
     return start;
   };
   const ease=.015+design.ease/1400;
@@ -37,5 +38,5 @@ export function tailoredPattern(design,body,fit,columns=48){
       return {x:side*fit.legSpread+Math.sin(a)*rx,y,z:Math.cos(a)*rz};
     },r=>r===0,side);
   }
-  return {positions,triangles,uv,pins,regions};
+  return {positions,triangles,uv,pins,regions,tubes};
 }

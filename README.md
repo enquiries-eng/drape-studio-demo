@@ -6,10 +6,12 @@ A working garment-visualisation prototype, shared as a browser demo with an Andr
 
 [Open Drape Studio](https://enquiries-eng.github.io/drape-studio-demo/)
 
-No account is needed. Choose a silhouette, adjust its proportions and fabric behaviour, rotate the mannequin, and save designs to a lookbook. Select two saved designs to compare them. The interface adapts to phones and tablets.
+No account is needed. Photograph a flat sketch or choose a silhouette, photograph your own fabric, adjust the body and garment proportions, rotate the model, and save designs to a lookbook. Select two saved designs to compare them. The interface adapts to phones and tablets.
 
 ## Included
 
+- **Start from a sketch:** photograph or upload a flat drawing (front view, closed outline on plain paper). The app traces the outline, picks the closest template and fits length and flare, shows the traced area for checking, and keeps the sketch beside the model and in the lookbook.
+- **Your fabric photos:** take or choose a photo of a fabric, enter how wide the photographed area is, and the print repeats on the garment at that real-world size. Fine-tune size and angle, soften repeat seams, and keep up to 16 fabrics on the device.
 - Five supported templates: an A-line bandeau dress, a column bandeau dress, a waist-supported skirt, a crew-neck T-shirt and straight trousers.
 - A real-time 3D mannequin and experimental gravity/stretch/bend cloth simulation.
 - A CPU-rendered compatibility view when WebGL 2 is unavailable; it uses the same simulated geometry with simpler lighting.
@@ -24,13 +26,13 @@ No account is needed. Choose a silhouette, adjust its proportions and fabric beh
 
 ## Accuracy and limitations
 
-This is a concept-development demo, not production CAD or a validated textile model. Cloth uses a compact position-based solver with approximate body collisions. Fabric parameters are uncalibrated. Garments are supported preview templates, including experimental T-shirt sleeves and trouser legs; they are not assembled from sewing patterns. There is no cloth self-collision, pressure measurement, arbitrary pattern import, photo-to-pattern conversion, verified size grading or walking model. Fabric weight is nominal and behaviour controls are relative, not lab measurements. Body circumferences use a smooth torso surface with localized front bust projection; these are configurable reference bodies, not scans or validated anthropometric models. Inside-leg means inseam. Entering measurements does not establish fit accuracy.
+This is a concept-development demo, not production CAD or a validated textile model. Cloth uses a compact position-based solver with approximate body collisions. Fabric parameters are uncalibrated. Garments are supported preview templates, including experimental T-shirt sleeves and trouser legs; they are not assembled from sewing patterns. Sketch tracing reads only the outer outline of a flat drawing and maps it to the nearest supported template; it does not read seams, darts, collars or pockets, interpret garments drawn on a figure, or produce sewing patterns. Garment length follows the drawing's proportions, so drawings that are not to scale need the length slider. Fabric photos change appearance only; drape behaviour still comes from the preset and sliders. Photos are centre-cropped to a square and are not corrected for perspective or uneven light. There is no cloth self-collision, pressure measurement, verified size grading or walking model. Fabric weight is nominal and behaviour controls are relative, not lab measurements. Body circumferences use a smooth torso surface with localized front bust projection; these are configurable reference bodies, not scans or validated anthropometric models. Inside-leg means inseam. Entering measurements does not establish fit accuracy.
 
 Use the demo to explore and shortlist ideas. Confirm actual fit, construction and drape with measured materials and physical samples. A production solver and calibration/validation programme remain later work.
 
 ## Privacy and storage
 
-No account, analytics, upload server or external image-generation service is used. Designs and screenshots remain in this browser's local storage. Other testers cannot see them. Clearing storage or changing browsers/devices can erase or separate the collection; export a JSON backup first. Imports are validated. Up to 24 designs can be stored. A share link includes current garment settings and body measurements; whoever has the link can read those settings.
+No account, analytics, upload server or external image-generation service is used. Sketches and fabric photos are processed on the device. Designs and screenshots remain in this browser's local storage; fabric photos and the current sketch are kept in its IndexedDB storage. A share link does not include fabric photos, so the recipient sees plain colour. A lookbook export includes the fabric photos its designs use. Other testers cannot see them. Clearing storage or changing browsers/devices can erase or separate the collection; export a JSON backup first. Imports are validated. Up to 24 designs can be stored. A share link includes current garment settings and body measurements; whoever has the link can read those settings.
 
 ## Build and test
 
@@ -46,7 +48,7 @@ The build emits `dist/` for Android/local serving and an identical `docs/` for G
 
 ## Android
 
-The `android/` directory is a real Capacitor project with application ID `com.enquiries.drapestudio`. It packages this web UI in Android's WebView and uses native sharing for exported images and collections. It is not a separate native Kotlin renderer.
+The `android/` directory is a real Capacitor project with application ID `com.enquiries.drapestudio`. It packages this web UI in Android's WebView, uses native sharing for exported images and collections, and opens the camera or gallery for sketch and fabric photos. It is not a separate native Kotlin renderer.
 
 ```sh
 npm run android:sync
@@ -62,7 +64,9 @@ GitHub Actions builds a **debug APK** on pushes to `main`. A successful run cont
 - `src/design.js`: bounded design data, import validation and shared links.
 - `src/body.js`: shared body profiles for mannequin geometry and cloth collisions.
 - `src/cloth.js`: isolated experimental cloth solver.
-- `src/viewer.js`: Three.js rendering, mannequin and camera interaction.
+- `src/sketch.js`: sketch outline tracing, garment classification and silhouette fitting.
+- `src/media.js`: on-device photo storage and image helpers.
+- `src/viewer.js`: Three.js rendering, mannequin, camera interaction and real-scale fabric mapping.
 - `src/canvas-renderer.js`: Canvas-based compatibility rendering for restricted browsers.
 - `src/app.js`: controls, lookbook and native/web export behaviour.
 - `public/`: interface, styles, icons and progressive web app assets.

@@ -45,9 +45,15 @@ export class CanvasRenderer {
         const cross=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
         if(mat.side!==THREE.DoubleSide&&cross>=0)continue;
         if(Math.max(ax,bx,cx)<0||Math.min(ax,bx,cx)>w||Math.max(ay,by,cy)<0||Math.min(ay,by,cy)>h)continue;
-        let shade=.58+.42*(points[a+3]+points[b+3]+points[c+3])/3;
-        if(pixels&&uv){const u=(uv.getX(ia)+uv.getX(ib)+uv.getX(ic))/3,v=(uv.getY(ia)+uv.getY(ib)+uv.getY(ic))/3;const px=Math.floor(((u*tex.repeat.x)%1)*pixels.width),py=Math.floor(((v*tex.repeat.y)%1)*pixels.height);shade*=pixels.data[(py*pixels.width+px)*4]/255;}
-        const fill=`rgb(${Math.round(base[0]*shade)},${Math.round(base[1]*shade)},${Math.round(base[2]*shade)})`;
+        let shade=.58+.42*(points[a+3]+points[b+3]+points[c+3])/3,tint=[1,1,1];
+        if(pixels&&uv){
+          let u=(uv.getX(ia)+uv.getX(ib)+uv.getX(ic))/3*tex.repeat.x,v=(uv.getY(ia)+uv.getY(ib)+uv.getY(ic))/3*tex.repeat.y;
+          if(tex.rotation){const cos=Math.cos(tex.rotation),sin=Math.sin(tex.rotation);[u,v]=[u*cos-v*sin,u*sin+v*cos];}
+          const wrap=x=>{const f=x-Math.floor(x);return tex.wrapS===THREE.MirroredRepeatWrapping&&Math.floor(x)%2?1-f:f;};
+          const px=Math.min(pixels.width-1,Math.floor(wrap(u)*pixels.width)),py=Math.min(pixels.height-1,Math.floor((1-wrap(v))*pixels.height)),o=(py*pixels.width+px)*4;
+          tint=[pixels.data[o]/255,pixels.data[o+1]/255,pixels.data[o+2]/255];
+        }
+        const fill=`rgb(${Math.round(base[0]*shade*tint[0])},${Math.round(base[1]*shade*tint[1])},${Math.round(base[2]*shade*tint[2])})`;
         let gradient=null;
         if(mesh.userData.smoothSoftware&&!mat.wireframe&&Math.abs(cross)>.01){
           const sa=.58+.42*points[a+3],sb=.58+.42*points[b+3],sc=.58+.42*points[c+3];

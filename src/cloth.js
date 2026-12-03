@@ -17,6 +17,7 @@ export class Cloth {
     const d=this.design;
     this.body=bodyProfile(d);this.fitBody=bodyProfile(d,true);
     if(['tshirt','trousers'].includes(d.garment)){this.setPattern(tailoredPattern(d,this.body,this.fitBody,columns));return;}
+    this.tubes=[{start:0,rows,columns}];
     const top=this.body.garmentTop,fit=this.fitBody;
     for(let row=0;row<=rows;row++) {
       const t=row/rows, y=top-t*d.length/100;
@@ -57,7 +58,7 @@ export class Cloth {
   setPattern(pattern){
     for(let i=0;i<pattern.positions.length;i+=3){const section=pattern.regions[i/3]?null:bodySection(pattern.positions[i+1],this.fitBody);if(section){const p=projectOutsideSection(pattern.positions[i],pattern.positions[i+2],section,.014);pattern.positions[i]=p.x;pattern.positions[i+2]=p.z;}}
     this.positions=new Float32Array(pattern.positions);this.previous=this.positions.slice();this.rest=this.positions.slice();this.support=this.positions.slice();
-    this.count=this.positions.length/3;this.pinned=new Uint8Array(pattern.pins);this.pattern=pattern;
+    this.count=this.positions.length/3;this.pinned=new Uint8Array(pattern.pins);this.pattern=pattern;this.tubes=pattern.tubes;
     const edges=new Map();
     const add=(a,b,kind)=>{let d=0;for(let k=0;k<3;k++)d+=(this.rest[a*3+k]-this.rest[b*3+k])**2;if(d>1e-10)this.constraints.push({a,b,length:Math.sqrt(d),kind,lambda:0});};
     for(let i=0;i<pattern.triangles.length;i+=3){const t=pattern.triangles.slice(i,i+3);for(let e=0;e<3;e++){const a=t[e],b=t[(e+1)%3],other=t[(e+2)%3],key=Math.min(a,b)+':'+Math.max(a,b);if(edges.has(key))add(other,edges.get(key),2);else{edges.set(key,other);add(a,b,0);}}}

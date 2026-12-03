@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f4f6f8"><meta name="description" content="Explore garment silhouettes and experimental fabric drape on a 3D mannequin. Save and compare ideas before sampling.">
+  <meta name="theme-color" content="#f4f6f8"><meta name="description" content="Turn a flat sketch into a garment on an adjustable 3D model, drape your own photographed fabrics, and compare ideas before sampling.">
   <title>Drape Studio · See the shape of your idea</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg"><link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
@@ -25,7 +25,7 @@
         <p class="helper">Circumferences in cm. Changing the body keeps the garment cut fixed.</p>
         <button id="refit" class="secondary refit">Refit template to this body</button>
       </div>
-      <div class="control-section"><h2>Garment</h2><div id="garments" class="garment-options"></div></div>
+      <div class="control-section"><h2>Garment</h2><button id="sketch-start" class="sketch-start"><span class="sketch-icon" aria-hidden="true">✎</span><span><strong>Start from a sketch</strong><small>Photograph a flat drawing</small></span></button><div id="garments" class="garment-options"></div></div>
       <div class="control-section"><h2>Shape & proportions</h2>
         <label class="range-label" for="length">Garment length <output id="length-value">98 cm</output></label><input id="length" type="range" min="40" max="118" value="98">
         <label class="range-label" for="flare">Hem flare <output id="flare-value">65%</output></label><input id="flare" type="range" min="0" max="100" value="65">
@@ -40,7 +40,7 @@
     </section>
     <section class="stage-wrap" aria-label="3D garment preview">
       <div class="stage-heading"><div><span class="eyebrow">VIRTUAL FITTING ROOM</span><h2 id="design-title">The A-line edit</h2></div><span class="preview-badge">Experimental drape</span></div>
-      <div id="viewer" class="viewer"><div id="loading" class="loading"><span class="loader"></span>Preparing your studio…</div></div>
+      <div id="viewer" class="viewer"><div id="loading" class="loading"><span class="loader"></span>Preparing your studio…</div><figure id="sketch-card" class="sketch-card" hidden><img id="sketch-card-image" alt="Your sketch"><figcaption>Your sketch<button id="sketch-hide" class="sketch-hide" aria-label="Hide sketch">×</button></figcaption></figure></div>
       <div class="stage-caption"><span id="fabric-status" role="status">Loading 3D preview…</span><span>Drag to rotate · scroll or pinch to zoom</span></div>
       <div class="stage-tools"><div class="segmented" aria-label="Camera view"><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="back">Back</button></div><div class="tool-group"><button id="zoom-in" class="icon-button" aria-label="Zoom in">+</button><button id="zoom-out" class="icon-button" aria-label="Zoom out">−</button><button id="wireframe" class="icon-button grid-icon" aria-label="Toggle mesh view" aria-pressed="false">▦</button><button id="pause" class="icon-button" aria-label="Pause simulation" aria-pressed="false">Ⅱ</button></div></div>
       <div class="mobile-save"><button class="primary" data-save>Save this design</button></div>
@@ -54,6 +54,17 @@
         <label class="range-label" for="stretch">Stretch response <output id="stretch-value">12%</output></label><input id="stretch" type="range" min="0" max="100" value="12">
         <label class="range-label" for="stiffness">Bending stiffness <output id="stiffness-value">62%</output></label><input id="stiffness" type="range" min="0" max="100" value="62">
       </details>
+      <div class="control-section photo-fabrics"><h2>Your fabric photos</h2>
+        <p class="helper">Lay the fabric flat and photograph it square-on in even light. The presets above set how it moves; the photo sets how it looks.</p>
+        <div class="upload-row"><button class="secondary" id="fabric-camera">Take photo</button><button class="secondary" id="fabric-pick">Choose image</button></div>
+        <div id="photo-fabrics" class="photo-grid"></div>
+        <div id="photo-controls" hidden>
+          <label class="range-label" for="textureScale">Width shown in photo <output id="textureScale-value">20 cm</output></label><input id="textureScale" type="range" min="3" max="150" value="20">
+          <label class="range-label" for="textureAngle">Pattern angle <output id="textureAngle-value">0°</output></label><input id="textureAngle" type="range" min="0" max="180" step="15" value="0">
+          <label class="toggle-row" for="textureMirror"><span>Soften repeat seams<small>Mirrors alternate tiles</small></span><input id="textureMirror" type="checkbox" role="switch"></label>
+          <div class="review-actions"><button id="photo-off" class="text-button">Use plain colour</button><button id="photo-delete" class="text-button">Delete photo</button></div>
+        </div>
+      </div>
       <label class="toggle-row" for="breeze"><span>Gentle breeze<small>Explore movement</small></span><input id="breeze" type="checkbox" role="switch"></label>
       <div class="review-box"><span class="eyebrow">WORTH MAKING?</span><h3>Keep the ideas you love.</h3><p>Save a view, add a note and shortlist your next sample.</p><button class="primary" data-save>Save this design</button><div class="review-actions"><button id="download" class="text-button">Download image</button><button id="share" class="text-button">Share design</button></div></div>
       <div class="truth-note"><span aria-hidden="true">ⓘ</span><p>For exploring ideas. Validate fit and drape with a physical sample.<button class="text-button" id="limits">About the simulation</button></p></div>
@@ -64,7 +75,8 @@
     <div class="lookbook-toolbar"><div class="segmented" aria-label="Filter saved designs"><button class="selected" data-filter="all">All designs</button><button data-filter="shortlist">Shortlist</button><button data-filter="revise">Revise</button><button data-filter="reject">Pass</button></div><div class="toolbar-actions"><button id="compare" class="secondary" disabled>Compare (0/2)</button><button id="export" class="secondary">Export</button><button id="import" class="secondary">Import</button><input type="file" id="import-file" accept="application/json,.json" hidden></div></div>
     <div id="saved-grid" class="saved-grid"></div>
   </main>
-  <footer class="app-footer"><span>Made for the moments before making.</span><span>Prototype 0.3 <span aria-hidden="true">·</span> Your designs stay on your device</span></footer>
+  <footer class="app-footer"><span>Made for the moments before making.</span><span>Prototype 0.4 <span aria-hidden="true">·</span> Your designs stay on your device</span></footer>
+  <input type="file" id="fabric-camera-input" accept="image/*" capture="environment" hidden><input type="file" id="fabric-file-input" accept="image/*" hidden><input type="file" id="sketch-camera-input" accept="image/*" capture="environment" hidden><input type="file" id="sketch-file-input" accept="image/*" hidden>
   <dialog id="dialog"></dialog><div id="toast" class="toast" role="status" aria-live="polite"></div>
   <noscript><p class="noscript">Drape Studio needs JavaScript to show its interactive preview.</p></noscript>
   <script type="module" src="./app.js"></script>
