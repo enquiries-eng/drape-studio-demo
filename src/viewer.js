@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Cloth } from './cloth.js';
-import {bodyProfile,bodySection,legSection} from './body.js';
+import {createHuman} from './human.js';
 import { FABRICS } from './design.js';
 import { CanvasRenderer } from './canvas-renderer.js';
 
@@ -31,7 +31,7 @@ export class Viewer {
     const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:'#edf0f3',roughness:1}));
     floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;floor.userData.skipSoftware=true;this.scene.add(floor);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.64,.642,96),new THREE.MeshBasicMaterial({color:'#c9d0d8',side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=-.035;this.scene.add(ring);
-    this.avatarMaterial=new THREE.MeshStandardMaterial({color:'#ccc9c5',roughness:.72,metalness:.02});
+    this.avatarMaterial=new THREE.MeshStandardMaterial({color:'#b88d76',roughness:.78,metalness:0});
     this.clothMaterial=new THREE.MeshPhysicalMaterial({side:THREE.DoubleSide,roughness:.75,metalness:0,sheen:.8,sheenRoughness:.75});
     this.setDesign(design);
     this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(container);this.resize();
@@ -41,57 +41,16 @@ export class Viewer {
   }
   disposeObject(object){object.traverse(o=>{if(o.geometry)o.geometry.dispose();});this.scene.remove(object);}
   createAvatar(design) {
-    if(this.avatar)this.disposeObject(this.avatar);
-    this.avatar=new THREE.Group();this.scene.add(this.avatar);
-    const body=bodyProfile(design),h=body.height;
-    const add=(geometry,material=this.avatarMaterial)=>{const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;this.avatar.add(mesh);return mesh;};
-    const ellipsoid=(x,y,z,sx,sy,sz)=>{const mesh=add(new THREE.SphereGeometry(1,32,24));mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);return mesh;};
-    const surface=(bottom,top,rows,section)=>{
-      const vertices=[],indices=[],segments=48;
-      for(let r=0;r<=rows;r++){
-        const y=bottom+r/rows*(top-bottom),p=section(y);
-        for(let c=0;c<=segments;c++){
-          const a=c/segments*Math.PI*2;vertices.push((p.x||0)+Math.sin(a)*p.rx,y,(p.z||0)+Math.cos(a)*p.rz);
-          if(r<rows&&c<segments){const i=r*(segments+1)+c;indices.push(i,i+1,i+segments+1,i+1,i+segments+2,i+segments+1);}
-        }
-      }
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();return add(geo);
-    };
-    surface(body.crotch-.025,h-.20,80,y=>bodySection(y,body)||{rx:.044,rz:.045});
-    const head=[[h-.236,.026,.033],[h-.22,.044,.051],[h-.185,.066,.065],[h-.135,.079,.077],[h-.08,.078,.076],[h-.038,.060,.059],[h-.01,.031,.030],[h,.001,.001]];
-    const interpolate=(y,sections)=>{for(let i=1;i<sections.length;i++)if(y<=sections[i][0]){const a=sections[i-1],b=sections[i],t0=(y-a[0])/(b[0]-a[0]),t=t0*t0*(3-2*t0);return {rx:a[1]+(b[1]-a[1])*t,rz:a[2]+(b[2]-a[2])*t,x:(a[3]||0)+((b[3]||0)-(a[3]||0))*t,z:(a[4]||0)+((b[4]||0)-(a[4]||0))*t};}return {rx:.001,rz:.001};};
-    surface(head[0][0],h,44,y=>interpolate(y,head));
-    // Quiet facial landmarks retain a neutral retail-mannequin appearance.
-    ellipsoid(0,h-.163,.075,.011,.021,.018);
-    ellipsoid(0,h-.201,.060,.021,.0025,.003);
-    for(const side of [-1,1]){
-      ellipsoid(side*.076,h-.151,-.004,.010,.023,.017);
-      ellipsoid(side*.028,h-.135,.071,.016,.003,.005);
-      surface(.085,body.crotch+.055,54,y=>({...legSection(y,body),x:side*body.legSpread}));
-      ellipsoid(side*body.legSpread,.042,.043,.055,.044,.119);
-      const shoulderX=body.shoulder*.90,elbowY=body.shoulderY-h*.17,wristY=body.shoulderY-h*.32;
-      const handX=Math.max(body.shoulder*1.55,body.hips*1.60);
-      const upper=body.chest*.23+.013;
-      const arm=[
-        [wristY,.023,.022,side*handX,.007],
-        [wristY+(elbowY-wristY)*.56,.036,.033,side*(handX*.95),.005],
-        [elbowY,.030,.032,side*(handX*.87),-.005],
-        [elbowY+(body.shoulderY-elbowY)*.55,upper*.88,upper*.90,side*(shoulderX*.52+handX*.42),-.004],
-        [body.shoulderY-.025,upper,upper*.92,side*shoulderX,0],
-        [body.shoulderY+.015,upper*.35,upper*.40,side*shoulderX,0]
-      ];
-      surface(wristY,body.shoulderY+.015,54,y=>interpolate(y,arm));
-      const hand=ellipsoid(side*handX,wristY-.045,.009,.027,.056,.019);hand.rotation.z=side*.10;
-      ellipsoid(side*(handX-.026),wristY-.029,.020,.012,.029,.014);
-    }
+    if(this.avatar){this.avatar.traverse(o=>{if(o.material&&o.material!==this.avatarMaterial)o.material.dispose();});this.disposeObject(this.avatar);}
+    this.avatar=createHuman(design,this.avatarMaterial);this.scene.add(this.avatar);
   }
   setDesign(design) {
     this.design={...design};this.createAvatar(design);
     this.controls.target.set(0,design.height/200,0);
     if(this.garment){this.garment.geometry.dispose();this.scene.remove(this.garment);}
     this.cloth=new Cloth(design);this.accumulator=0;
-    const {columns,rows}=this.cloth,positions=new Float32Array((columns+1)*(rows+1)*3),uv=[],indices=[];
-    for(let r=0;r<=rows;r++)for(let c=0;c<=columns;c++) {
+    const {columns,rows,pattern}=this.cloth,positions=new Float32Array(pattern?this.cloth.positions.length:(columns+1)*(rows+1)*3),uv=pattern?[...pattern.uv]:[],indices=pattern?[...pattern.triangles]:[];
+    if(!pattern)for(let r=0;r<=rows;r++)for(let c=0;c<=columns;c++) {
       uv.push(c/columns,r/rows);
       if(r<rows&&c<columns){const i=r*(columns+1)+c;indices.push(i,i+columns+1,i+1,i+1,i+columns+1,i+columns+2);}
     }

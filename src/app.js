@@ -15,6 +15,8 @@ try{const shared=new URLSearchParams(location.hash.slice(1)).get('design');if(sh
 const icons={
   aline:'<path d="M12 4h16l-2 17 9 24H5l9-24Z"/>',
   column:'<path d="M12 4h16l-2 17 3 24H11l3-24Z"/>',
+  tshirt:'<path d="M12 8 4 14l5 9 4-2v24h14V21l4 2 5-9-8-6q-8 7-16 0Z"/>',
+  trousers:'<path d="M11 5h18l3 40H22l-2-25-2 25H8Z"/>',
   skirt:'<path d="M12 13h16l8 32H4Z"/><path d="M12 17h16"/>'
 };
 function garmentIcon(id){return `<svg class="garment-icon" viewBox="0 0 40 50" fill="currentColor" fill-opacity=".19" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${icons[id]}</svg>`;}
@@ -25,23 +27,24 @@ let renderedBodyType='';
 function bodyFields(){
   if(renderedBodyType===design.bodyType)return;
   renderedBodyType=design.bodyType;
-  const names={height:'Height',chest:design.bodyType==='women'?'Bust':'Chest',waist:'Waist',hips:'Hips',inseam:'Inside leg (inseam)',shoulders:'Shoulder width'};
+  const names={height:'Height',chest:design.bodyType==='women'?'Bust':'Chest',waist:'Waist',hips:'Hips',inseam:'Inside leg (inseam)',ribcage:'Ribcage (underbust)',shoulders:'Shoulder width'};
   const main=design.bodyType==='women'?['chest','waist','hips','height']:['chest','waist','inseam'];
-  const extra=design.bodyType==='women'?['inseam','shoulders']:['height','hips','shoulders'];
+  const extra=design.bodyType==='women'?['ribcage','inseam','shoulders']:['height','hips','shoulders'];
   const fields=keys=>keys.map(key=>`<label class="range-label" for="${key}">${names[key]}<output id="${key}-value"></output></label><input type="range" id="${key}" aria-label="${names[key]}" min="${LIMITS[key][0]}" max="${LIMITS[key][1]}" value="${design[key]}">`).join('');
   $('#body-measurements').innerHTML=fields(main);$('#body-extra').innerHTML=fields(extra);
 }
 function syncControls(){
   bodyFields();$('#body-type').value=design.bodyType;
-  $('#length').max=design.garment==='skirt'?90:118;
-  for(const key of ['length','flare','ease','height','chest','waist','hips','inseam','shoulders','weight','stretch','stiffness']){
-    $(`#${key}`).value=design[key];$(`#${key}-value`).textContent=design[key]+({length:' cm',weight:' g/m²',ease:'',height:' cm',chest:' cm',waist:' cm',hips:' cm',inseam:' cm',shoulders:' cm',flare:'%',stretch:'%',stiffness:'%'}[key]);
+  $('#length').min=GARMENTS[design.garment].minLength;$('#length').max=GARMENTS[design.garment].maxLength;
+  $('#chest').min=design.bodyType==='women'?Math.max(LIMITS.chest[0],design.ribcage):LIMITS.chest[0];
+  for(const key of ['length','flare','ease','height','chest','waist','hips','inseam','shoulders',...(design.bodyType==='women'?['ribcage']:[]),'weight','stretch','stiffness']){
+    $(`#${key}`).value=design[key];$(`#${key}-value`).textContent=design[key]+({length:' cm',weight:' g/m²',ease:'',height:' cm',ribcage:' cm',chest:' cm',waist:' cm',hips:' cm',inseam:' cm',shoulders:' cm',flare:'%',stretch:'%',stiffness:'%'}[key]);
   }
   $('#pattern').value=design.pattern;
-  $$('[data-garment]').forEach(el=>{const selected=el.dataset.garment===design.garment;el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',selected);});
+  $$('[data-garment]').forEach(el=>{el.hidden=GARMENTS[el.dataset.garment].bodyType!==design.bodyType;const selected=el.dataset.garment===design.garment;el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',selected);});
   $$('[data-fabric]').forEach(el=>{const selected=el.dataset.fabric===design.fabric;el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',selected);});
   $$('[data-colour]').forEach(el=>{const selected=el.dataset.colour===design.colour;el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',selected);});
-  $('#design-title').textContent={aline:'The A-line edit',column:'A quieter silhouette',skirt:'Room to move'}[design.garment];
+  $('#design-title').textContent={aline:'The A-line edit',column:'A quieter silhouette',skirt:'Room to move',tshirt:'The everyday T-shirt',trousers:'A clean, straight cut'}[design.garment];
 }
 function applyDesign(appearance=false){
   design=normaliseDesign(design);syncControls();persistCurrent();
@@ -87,7 +90,7 @@ function compareDialog(){
   const row=(label,fn)=>`<tr><th scope="row">${label}</th>${items.map(c=>`<td>${esc(fn(c))}</td>`).join('')}</tr>`;
   openDialog('A closer look.',`<table class="comparison"><thead><tr><th>Design</th>${items.map(c=>`<th scope="col">${esc(c.name)}</th>`).join('')}</tr></thead><tbody><tr><th>Preview</th>${items.map(c=>`<td>${c.image?`<img src="${c.image}" alt="${esc(c.name)}">`:'No image'}</td>`).join('')}</tr>${row('Decision',c=>decisionLabels[c.decision])}${row('Silhouette',c=>GARMENTS[c.design.garment].name)}${row('Fabric',c=>FABRICS[c.design.fabric].name)}${row('Length',c=>c.design.length+' cm')}${row('Flare',c=>c.design.flare+'%')}${row('Added ease',c=>c.design.ease)}${row('Body model',c=>BODY_PRESETS[c.design.bodyType].name)}${row('Height',c=>c.design.height+' cm')}${row('Bust / chest',c=>c.design.chest+' cm')}${row('Waist',c=>c.design.waist+' cm')}${row('Hips',c=>c.design.hips+' cm')}${row('Inside leg',c=>c.design.inseam+' cm')}${row('Garment reference',c=>c.design.fitChest+' / '+c.design.fitWaist+' / '+c.design.fitHips+' cm')}${row('Weight setting',c=>c.design.weight+' g/m²')}${row('Stretch response',c=>c.design.stretch+'%')}${row('Bend stiffness',c=>c.design.stiffness+'%')}${row('Notes',c=>c.notes||'—')}</tbody></table><p class="dialog-note">Fabric responses are illustrative. Shortlist ideas here; approve real-world fit with a sample.</p>`,true);
 }
-function help(){openDialog('Before the first stitch.',`<div class="dialog-copy"><p><strong>Explore an idea in three steps.</strong></p><ol><li>Choose a body model and enter measurements. Then choose a garment template and adjust its length, flare and ease.</li><li>Try a fabric preset and rotate the model. Use front, side and back views to compare the silhouette.</li><li>Save designs to your lookbook, add notes and choose two to compare.</li></ol><p><strong>What is real in this demo?</strong> A 3D garment mesh responds to gravity, stretch and bend constraints, with approximate mannequin collisions. Colour, surface pattern, camera controls and local saving work.</p><p><strong>Body shape:</strong> bust/chest, waist and hips are circumference targets for a smooth parametric body, not a scan. Women’s controls prioritise bust, waist, hips and height; men’s controls prioritise chest, waist and inside-leg length. Changing measurements keeps the template cut fixed. Use “Refit template” to size the template to the new proportions.</p><p><strong>What is still experimental?</strong> Fabric presets are uncalibrated. These are supported tube templates, not sewn production patterns. There is no cloth self-collision, verified sizing, pressure analysis, photo-to-pattern conversion or walking simulation.</p><p>Use this prototype to explore and shortlist. It cannot certify fit, predict a particular textile reliably, or replace a physical sample.</p><p><strong>On your phone:</strong> open this demo in Chrome. You can add it to your home screen. The Android project uses the same interface; this browser demo is not an APK.</p><p>Your saved designs stay in this browser. Export the collection to keep a backup. A shared design link includes garment settings and body measurements, not your saved notes or lookbook.</p></div><div class="dialog-actions"><button class="primary" data-close>Explore the studio</button></div>`);}
+function help(){openDialog('Before the first stitch.',`<div class="dialog-copy"><p><strong>Explore an idea in three steps.</strong></p><ol><li>Choose a body model and enter measurements. Then choose a garment template and adjust its length, flare and ease.</li><li>Try a fabric preset and rotate the model. Use front, side and back views to compare the silhouette.</li><li>Save designs to your lookbook, add notes and choose two to compare.</li></ol><p><strong>What is real in this demo?</strong> A 3D garment mesh responds to gravity, stretch and bend constraints, with approximate mannequin collisions. Colour, surface pattern, camera controls and local saving work.</p><p><strong>Body shape:</strong> bust/chest, waist and hips are circumference targets for a smooth parametric body, not a scan. Selecting the men’s model switches to a crew-neck T-shirt and straight-trouser templates. Women’s controls prioritise bust, waist, hips and height; men’s controls prioritise chest, waist and inside-leg length. The women’s Bust control changes front projection only. Ribcage (underbust), under More proportions, changes the torso frame separately. Bust cannot be smaller than the ribcage. Changing measurements keeps the template cut fixed. Use “Refit template” to size the template to the new proportions.</p><p><strong>What is still experimental?</strong> Fabric presets are uncalibrated. These are supported preview templates, not sewn production patterns. There is no cloth self-collision, verified sizing, pressure analysis, photo-to-pattern conversion or walking simulation.</p><p>Use this prototype to explore and shortlist. It cannot certify fit, predict a particular textile reliably, or replace a physical sample.</p><p><strong>On your phone:</strong> open this demo in Chrome. You can add it to your home screen. The Android project uses the same interface; this browser demo is not an APK.</p><p>Your saved designs stay in this browser. Export the collection to keep a backup. A shared design link includes garment settings and body measurements, not your saved notes or lookbook.</p></div><div class="dialog-actions"><button class="primary" data-close>Explore the studio</button></div>`);}
 async function download(url,filename){
   if(Capacitor.isNativePlatform()){
     const blob=await (await fetch(url)).blob();
@@ -113,7 +116,7 @@ document.addEventListener('click',async e=>{
   switch(b.id){
     case 'help':case 'limits':help();break;
     case 'reset':design={...DEFAULT};applyDesign();if(viewer){viewer.breeze=false;viewer.running=true;viewer.setWire(false);viewer.showBodyOnly(false);viewer.view('front');}$('#body-only').checked=false;$('#breeze').checked=false;$('#pause').textContent='Ⅱ';$('#pause').setAttribute('aria-label','Pause simulation');$('#pause').setAttribute('aria-pressed','false');$('#wireframe').setAttribute('aria-pressed','false');toast('Fresh canvas. Default design restored.');break;
-    case 'refit':design.fitChest=design.chest;design.fitWaist=design.waist;design.fitHips=design.hips;applyDesign();toast('Template proportions refitted. This is not a production pattern.');break;
+    case 'refit':design.fitChest=design.chest;design.fitRibcage=design.ribcage;design.fitWaist=design.waist;design.fitHips=design.hips;applyDesign();toast('Template proportions refitted. This is not a production pattern.');break;
     case 'zoom-in':viewer?.zoom(.9);break;
     case 'zoom-out':viewer?.zoom(1.1);break;
     case 'wireframe':if(viewer){viewer.setWire(!viewer.wire);b.setAttribute('aria-pressed',viewer.wire);}break;
@@ -135,7 +138,7 @@ document.addEventListener('click',async e=>{
   }
 });
 document.addEventListener('input',e=>{const input=e.target;if(!input.matches('input[type=range]')||!Object.hasOwn(LIMITS,input.id))return;const previousHeight=design.height;design[input.id]=Number(input.value);if(input.id==='height'&&design.bodyType==='women')design.inseam=Math.round(design.inseam*design.height/previousHeight);applyDesign();});
-$('#body-type').addEventListener('change',()=>{const type=$('#body-type').value,{name,...measurements}=BODY_PRESETS[type];design={...design,...measurements,bodyType:type,fitChest:measurements.chest,fitWaist:measurements.waist,fitHips:measurements.hips};applyDesign();});
+$('#body-type').addEventListener('change',()=>{const type=$('#body-type').value,{name,...measurements}=BODY_PRESETS[type];design={...design,...measurements,bodyType:type,garment:type==='men'?'tshirt':'aline',length:type==='men'?66:98,flare:type==='men'?8:65,ease:type==='men'?18:12,fitChest:measurements.chest,fitRibcage:measurements.ribcage,fitWaist:measurements.waist,fitHips:measurements.hips};applyDesign();});
 $('#body-only').addEventListener('change',()=>viewer?.showBodyOnly($('#body-only').checked));
 $('#pattern').addEventListener('change',()=>{design.pattern=$('#pattern').value;applyDesign(true);});
 $('#breeze').addEventListener('change',()=>{if(viewer)viewer.breeze=$('#breeze').checked;});

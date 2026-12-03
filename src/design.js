@@ -5,19 +5,21 @@ export const FABRICS = {
   denim: { name: 'Light denim', feel: 'Firm & substantial', weight: 320, stretch: 6, stiffness: 90, roughness: .85 }
 };
 export const GARMENTS = {
-  aline: { name: 'A-line dress', type: 'Bandeau · flared', length: 98, flare: 65, ease: 12, top: 1.34 },
-  column: { name: 'Column dress', type: 'Bandeau · straight', length: 108, flare: 12, ease: 10, top: 1.34 },
-  skirt: { name: 'Midi skirt', type: 'Waist-supported · flared', length: 70, flare: 75, ease: 16, top: 1.01 }
+  aline: { name: 'A-line dress', type: 'Bandeau · flared', bodyType:'women', minLength:40, maxLength:118, length: 98, flare: 65, ease: 12, top: 1.34 },
+  column: { name: 'Column dress', type: 'Bandeau · straight', bodyType:'women', minLength:40, maxLength:118, length: 108, flare: 12, ease: 10, top: 1.34 },
+  skirt: { name: 'Midi skirt', type: 'Waist-supported · flared', bodyType:'women', minLength:40, maxLength:90, length: 70, flare: 75, ease: 16, top: 1.01 },
+  tshirt: {name:'Crew-neck T-shirt',type:'Short sleeve · relaxed',bodyType:'men',length:66,flare:8,ease:18,minLength:45,maxLength:85},
+  trousers: {name:'Straight trousers',type:'Full length · two legs',bodyType:'men',length:103,flare:10,ease:14,minLength:65,maxLength:118}
 };
 export const COLOURS = [
   ['Mulberry', '#72516d'], ['Sage', '#698477'], ['Ink', '#283952'], ['Clay', '#bd705c'], ['Ivory', '#e8dfcf'], ['Cobalt', '#4465b4']
 ];
 export const BODY_PRESETS = {
-  women:{name:'Women',height:176,chest:92,waist:72,hips:98,inseam:80,shoulders:40},
-  men:{name:'Men',height:178,chest:100,waist:86,hips:100,inseam:82,shoulders:46}
+  women:{name:'Women',height:176,chest:92,ribcage:78,waist:72,hips:98,inseam:80,shoulders:40},
+  men:{name:'Men',height:178,chest:100,ribcage:88,waist:86,hips:100,inseam:82,shoulders:46}
 };
-export const DEFAULT = { garment:'aline', fabric:'cotton', colour:'#72516d', pattern:'solid', length:98, flare:65, ease:12, body:100, bodyType:'women',height:176,chest:92,waist:72,hips:98,inseam:80,shoulders:40,fitChest:92,fitWaist:72,fitHips:98,weight:140,stretch:12,stiffness:62 };
-export const LIMITS = { length:[40,118],flare:[0,100],ease:[0,40],body:[85,120],height:[145,200],chest:[70,140],waist:[55,135],hips:[75,150],inseam:[60,100],shoulders:[32,54],fitChest:[70,140],fitWaist:[55,135],fitHips:[75,150],weight:[60,400],stretch:[0,100],stiffness:[0,100] };
+export const DEFAULT = { garment:'aline', fabric:'cotton', colour:'#72516d', pattern:'solid', length:98, flare:65, ease:12, body:100, bodyType:'women',height:176,chest:92,ribcage:78,waist:72,hips:98,inseam:80,shoulders:40,fitChest:92,fitRibcage:78,fitWaist:72,fitHips:98,weight:140,stretch:12,stiffness:62 };
+export const LIMITS = { length:[40,118],flare:[0,100],ease:[0,40],body:[85,120],height:[145,200],chest:[70,140],ribcage:[60,115],waist:[55,135],hips:[75,150],inseam:[60,100],shoulders:[32,54],fitChest:[70,140],fitRibcage:[60,115],fitWaist:[55,135],fitHips:[75,150],weight:[60,400],stretch:[0,100],stiffness:[0,100] };
 export function normaliseDesign(input = {}) {
   if(!input || typeof input !== 'object' || Array.isArray(input)) input={};
   const d = {...DEFAULT};
@@ -30,12 +32,20 @@ export function normaliseDesign(input = {}) {
     const v = input[key];
     if(typeof v === 'number' && Number.isFinite(v)) d[key] = Math.max(min,Math.min(max,v));
   }
-  if(d.garment === 'skirt') d.length = Math.min(90,d.length);
+  if(GARMENTS[d.garment].bodyType!==d.bodyType){
+    d.garment=d.bodyType==='men'?'tshirt':'aline';
+    const g=GARMENTS[d.garment];d.length=g.length;d.flare=g.flare;d.ease=g.ease;
+  }
+  d.length=Math.max(GARMENTS[d.garment].minLength,Math.min(GARMENTS[d.garment].maxLength,d.length));
   if(typeof input.body==='number' && input.chest===undefined){
     for(const key of ['chest','waist','hips','shoulders'])d[key]=Math.round(DEFAULT[key]*d.body/100);
     d.fitChest=d.chest;d.fitWaist=d.waist;d.fitHips=d.hips;
   }
   d.inseam=Math.min(d.inseam,Math.floor(d.height*.52));
+  if(d.bodyType==='women'){
+    d.chest=Math.max(d.chest,d.ribcage);
+    d.fitChest=Math.max(d.fitChest,d.fitRibcage);
+  }
   return d;
 }
 export function encodeDesign(design) { return btoa(JSON.stringify(normaliseDesign(design))); }

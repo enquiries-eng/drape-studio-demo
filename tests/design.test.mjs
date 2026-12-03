@@ -13,3 +13,9 @@ test('import validates schema and prevents active image payloads',()=>{
 });
 test('oversized or malformed design links fail safely',()=>{assert.throws(()=>decodeDesign('a'.repeat(2600)));assert.throws(()=>decodeDesign('!bad'));});
 test('prototype keys and null designs cannot select unknown assets',()=>{assert.deepEqual(normaliseDesign(null),DEFAULT);assert.deepEqual(normaliseDesign({garment:'constructor',fabric:'__proto__'}),DEFAULT);assert.throws(()=>parseCollection('{"schema":1,"designs":[null]}'));});
+
+test('changing body type selects matching garments and preserves share links',()=>{
+ const male=normaliseDesign({...DEFAULT,bodyType:'men'});assert.equal(male.garment,'tshirt');assert.equal(male.length,66);
+ const trousers=normaliseDesign({...male,garment:'trousers',length:103});assert.deepEqual(decodeDesign(encodeDesign(trousers)),trousers);
+ const female=normaliseDesign({...trousers,bodyType:'women'});assert.equal(female.garment,'aline');
+});

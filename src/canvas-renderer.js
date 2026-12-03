@@ -48,10 +48,20 @@ export class CanvasRenderer {
         let shade=.58+.42*(points[a+3]+points[b+3]+points[c+3])/3;
         if(pixels&&uv){const u=(uv.getX(ia)+uv.getX(ib)+uv.getX(ic))/3,v=(uv.getY(ia)+uv.getY(ib)+uv.getY(ic))/3;const px=Math.floor(((u*tex.repeat.x)%1)*pixels.width),py=Math.floor(((v*tex.repeat.y)%1)*pixels.height);shade*=pixels.data[(py*pixels.width+px)*4]/255;}
         const fill=`rgb(${Math.round(base[0]*shade)},${Math.round(base[1]*shade)},${Math.round(base[2]*shade)})`;
-        faces.push({ax,ay,bx,by,cx,cy,depth:(points[a+2]+points[b+2]+points[c+2])/3,fill,wire:mat.wireframe});
+        let gradient=null;
+        if(mesh.userData.smoothSoftware&&!mat.wireframe&&Math.abs(cross)>.01){
+          const sa=.58+.42*points[a+3],sb=.58+.42*points[b+3],sc=.58+.42*points[c+3];
+          const low=Math.min(sa,sb,sc),high=Math.max(sa,sb,sc);
+          if(high-low>.008){
+            const gx=((sb-sa)*(cy-ay)-(sc-sa)*(by-ay))/cross,gy=((bx-ax)*(sc-sa)-(cx-ax)*(sb-sa))/cross,g2=gx*gx+gy*gy;
+            const colourAt=s=>`rgb(${Math.round(base[0]*s)},${Math.round(base[1]*s)},${Math.round(base[2]*s)})`;
+            gradient=[ax+gx*(low-sa)/g2,ay+gy*(low-sa)/g2,ax+gx*(high-sa)/g2,ay+gy*(high-sa)/g2,colourAt(low),colourAt(high)];
+          }
+        }
+        faces.push({ax,ay,bx,by,cx,cy,depth:(points[a+2]+points[b+2]+points[c+2])/3,fill,gradient,wire:mat.wireframe});
       }
     });
     faces.sort((a,b)=>b.depth-a.depth);
-    for(const f of faces){ctx.beginPath();ctx.moveTo(f.ax,f.ay);ctx.lineTo(f.bx,f.by);ctx.lineTo(f.cx,f.cy);ctx.closePath();ctx.fillStyle=f.fill;ctx.strokeStyle=f.fill;ctx.lineWidth=.6;if(!f.wire){ctx.fill();ctx.stroke();}else{ctx.strokeStyle='#80738f';ctx.lineWidth=.45;ctx.stroke();}}
+    for(const f of faces){ctx.beginPath();ctx.moveTo(f.ax,f.ay);ctx.lineTo(f.bx,f.by);ctx.lineTo(f.cx,f.cy);ctx.closePath();let fill=f.fill;if(f.gradient){const g=f.gradient;fill=ctx.createLinearGradient(g[0],g[1],g[2],g[3]);fill.addColorStop(0,g[4]);fill.addColorStop(1,g[5]);}ctx.fillStyle=fill;ctx.strokeStyle=fill;ctx.lineWidth=.6;if(!f.wire){ctx.fill();ctx.stroke();}else{ctx.strokeStyle='#80738f';ctx.lineWidth=.45;ctx.stroke();}}
   }
 }

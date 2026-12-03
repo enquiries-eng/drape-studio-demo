@@ -10,12 +10,12 @@ No account is needed. Choose a silhouette, adjust its proportions and fabric beh
 
 ## Included
 
-- Three supported templates: an A-line bandeau dress, a column bandeau dress, and a waist-supported skirt.
+- Five supported templates: an A-line bandeau dress, a column bandeau dress, a waist-supported skirt, a crew-neck T-shirt and straight trousers.
 - A real-time 3D mannequin and experimental gravity/stretch/bend cloth simulation.
 - A CPU-rendered compatibility view when WebGL 2 is unavailable; it uses the same simulated geometry with simpler lighting.
 - Four illustrative fabric presets, adjustable length, flare and ease, plus independent body measurements.
 - Women’s model: bust, waist, hips and height. Men’s model: chest, waist and inside-leg length. Extra controls cover shoulders and other proportions.
-- A smoother human-shaped mannequin with a body-only view. Body changes retain the template cut; a separate refit action updates its reference proportions.
+- Anatomical male and female meshes, skin shading and a body-only view. The female bust control projects forward without widening the ribcage or moving the back; underbust adjusts the frame separately. Body changes retain the template cut; a separate refit action updates its reference proportions.
 - Colours, stripe/check patterns, front/side/back views, zoom, mesh view, pause and breeze.
 - Local lookbook with notes, shortlist/revise/pass decisions, comparison, JSON import/export and image export.
 - Design links that share settings without exposing saved notes or the lookbook.
@@ -24,7 +24,7 @@ No account is needed. Choose a silhouette, adjust its proportions and fabric beh
 
 ## Accuracy and limitations
 
-This is a concept-development demo, not production CAD or a validated textile model. Cloth uses a compact position-based solver with approximate body collisions. Fabric parameters are uncalibrated. Garments are supported tube templates; they are not assembled from sewing patterns. There is no cloth self-collision, pressure measurement, arbitrary pattern import, photo-to-pattern conversion, verified size grading or walking model. Fabric weight is nominal and behaviour controls are relative, not lab measurements. Body circumferences are represented by smooth elliptical sections; these are configurable reference bodies, not scans or validated anthropometric models. Inside-leg means inseam. Entering measurements does not establish fit accuracy.
+This is a concept-development demo, not production CAD or a validated textile model. Cloth uses a compact position-based solver with approximate body collisions. Fabric parameters are uncalibrated. Garments are supported preview templates, including experimental T-shirt sleeves and trouser legs; they are not assembled from sewing patterns. There is no cloth self-collision, pressure measurement, arbitrary pattern import, photo-to-pattern conversion, verified size grading or walking model. Fabric weight is nominal and behaviour controls are relative, not lab measurements. Body circumferences use a smooth torso surface with localized front bust projection; these are configurable reference bodies, not scans or validated anthropometric models. Inside-leg means inseam. Entering measurements does not establish fit accuracy.
 
 Use the demo to explore and shortlist ideas. Confirm actual fit, construction and drape with measured materials and physical samples. A production solver and calibration/validation programme remain later work.
 
@@ -78,3 +78,14 @@ GitHub Actions builds a **debug APK** on pushes to `main`. A successful run cont
 5. Complete accessibility/performance testing, release signing, data/privacy declarations and Play Store preparation.
 
 Third-party dependencies keep their respective licences. Three.js is MIT licensed; Capacitor is MIT licensed. This repository does not grant an additional licence to the original application code.
+
+## Human model assets
+
+The male and female anatomical meshes are derived from MakeHuman hm08 core data and adult morph targets, shared under CC0. The application uses the graphical assets, not MakeHuman program code. The preparation script selects body faces, removes helpers, blends adult shapes and relaxes the fitting pose. Runtime deformation maps the torso to the shared measurement surface and preserves head and hand detail. These are configurable reference people, not scans or validated representations of an individual.
+
+- Source: https://github.com/makehumancommunity/makehuman
+- Asset license: https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md
+- Included license: `public/licenses/MakeHuman-CC0.txt`
+- Rebuild asset data: `python3 scripts/prepare-human.py /path/to/makehuman` (requires NumPy). Generated data is committed; normal web/Android builds do not need Python or MakeHuman.
+
+Selecting the men’s model chooses a crew-neck T-shirt and offers straight trousers. Selecting the women’s model restores dress and skirt templates. Saved designs retain their model and garment selections.

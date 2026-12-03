@@ -1,5 +1,6 @@
+import {tailoredPattern} from './garment-patterns.js';
 import { normaliseDesign } from './design.js';
-import {bodyProfile,bodySection,legSection} from './body.js';
+import {bodyProfile,bodySection,legSection,sectionPoint,projectOutsideSection} from './body.js';
 
 // Small position-based cloth demonstrator. Parameters are relative and uncalibrated.
 // It does not implement self-collision, cutting/sewing, measured textile calibration,
@@ -15,6 +16,7 @@ export class Cloth {
     this.constraints=[]; this.time=0; this.ticks=0;
     const d=this.design;
     this.body=bodyProfile(d);this.fitBody=bodyProfile(d,true);
+    if(['tshirt','trousers'].includes(d.garment)){this.setPattern(tailoredPattern(d,this.body,this.fitBody,columns));return;}
     const top=this.body.garmentTop,fit=this.fitBody;
     for(let row=0;row<=rows;row++) {
       const t=row/rows, y=top-t*d.length/100;
@@ -27,19 +29,19 @@ export class Cloth {
         const theta=col/columns*Math.PI*2;
         const pleat=Math.sin(theta*12)*(.002+t*t*.009);
         const idx=(row*columns+col)*3;
-        this.positions[idx]=Math.sin(theta)*(radius+pleat);
+        const point=section&&y>=fit.hipY?sectionPoint(section,theta,.012+d.ease/1800+pleat):{x:Math.sin(theta)*(radius+pleat),z:Math.cos(theta)*(depth+pleat)};
+        this.positions[idx]=point.x;
         this.positions[idx+1]=y;
-        this.positions[idx+2]=Math.cos(theta)*(depth+pleat);
+        this.positions[idx+2]=point.z;
         if(row===0) this.pinned[row*columns+col]=1;
       }
     }
     this.rest.set(this.positions); this.previous.set(this.positions);
-    this.support=this.positions.slice(0,columns*3);
+    this.support=this.positions.slice();
     const supportSection=bodySection(top,this.body);
     if(supportSection)for(let c=0;c<columns;c++){
-      const k=c*3,rx=supportSection.rx+.009,rz=supportSection.rz+.009;
-      const distance=Math.sqrt((this.support[k]/rx)**2+(this.support[k+2]/rz)**2);
-      if(distance<1&&distance>0){this.support[k]/=distance;this.support[k+2]/=distance;}
+      const k=c*3,point=projectOutsideSection(this.support[k],this.support[k+2],supportSection);
+      this.support[k]=point.x;this.support[k+2]=point.z;
     }
     const add=(a,b,kind)=>{
       let dist=0; for(let k=0;k<3;k++)dist+=(this.rest[a*3+k]-this.rest[b*3+k])**2;
@@ -51,6 +53,14 @@ export class Cloth {
       if(row<rows) {add(a,a+columns,0);add(a,next+columns,1);add(next,a+columns,1);}
       if(row<rows-1) add(a,a+columns*2,2);
     }
+  }
+  setPattern(pattern){
+    for(let i=0;i<pattern.positions.length;i+=3){const section=pattern.regions[i/3]?null:bodySection(pattern.positions[i+1],this.fitBody);if(section){const p=projectOutsideSection(pattern.positions[i],pattern.positions[i+2],section,.014);pattern.positions[i]=p.x;pattern.positions[i+2]=p.z;}}
+    this.positions=new Float32Array(pattern.positions);this.previous=this.positions.slice();this.rest=this.positions.slice();this.support=this.positions.slice();
+    this.count=this.positions.length/3;this.pinned=new Uint8Array(pattern.pins);this.pattern=pattern;
+    const edges=new Map();
+    const add=(a,b,kind)=>{let d=0;for(let k=0;k<3;k++)d+=(this.rest[a*3+k]-this.rest[b*3+k])**2;if(d>1e-10)this.constraints.push({a,b,length:Math.sqrt(d),kind,lambda:0});};
+    for(let i=0;i<pattern.triangles.length;i+=3){const t=pattern.triangles.slice(i,i+3);for(let e=0;e<3;e++){const a=t[e],b=t[(e+1)%3],other=t[(e+2)%3],key=Math.min(a,b)+':'+Math.max(a,b);if(edges.has(key))add(other,edges.get(key),2);else{edges.set(key,other);add(a,b,0);}}}
   }
   step(dt=1/90, breeze=0) {
     // Fixed step and capped external caller prevent tab-resume instability.
@@ -85,22 +95,23 @@ export class Cloth {
         p[b]-=wb*s*x;p[b+1]-=wb*s*y;p[b+2]-=wb*s*z;
       }
       this.collide();
-      for(let i=0;i<this.columns*3;i++)p[i]=this.support[i];
+      for(let i=0;i<this.count;i++)if(this.pinned[i])for(let k=0;k<3;k++)p[i*3+k]=this.support[i*3+k];
     }
   }
   collide() {
     const p=this.positions;
-    for(let i=this.columns;i<this.count;i++) {
+    for(let i=0;i<this.count;i++) {
+      if(this.pinned[i])continue;
       const k=i*3,y=p[k+1];
-      const section=bodySection(y,this.body);
+      const legRegion=this.pattern?.regions[i]||0;
+      const section=legRegion?null:bodySection(y,this.body);
       if(section) {
-        const rx=section.rx+.009,rz=section.rz+.009;
-        const len=Math.sqrt((p[k]/rx)**2+(p[k+2]/rz)**2);
-        if(len<1 && len>1e-6){p[k]/=len;p[k+2]/=len;}
+        const point=projectOutsideSection(p[k],p[k+2],section);
+        p[k]=point.x;p[k+2]=point.z;
       }
       // Lower-body capsule approximation. No cloth self-collision is claimed.
       const leg=legSection(y,this.body);
-      if(leg)for(const side of [-1,1]) {
+      if(leg)for(const side of (legRegion?[legRegion]:[-1,1])) {
         const cx=side*this.body.legSpread, rxLeg=leg.rx+.006;
         const dx=p[k]-cx, dz=p[k+2];
         const len=Math.sqrt((dx/rxLeg)**2+(dz/(leg.rz+.006))**2);
