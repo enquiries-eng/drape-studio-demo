@@ -1,0 +1,6 @@
+{
+  "appId": "com.enquiries.drapestudio",
+  "appName": "Drape Studio",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#f4f6f8" }
+}

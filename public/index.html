@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f8"><meta name="description" content="Explore garment silhouettes and experimental fabric drape on a 3D mannequin. Save and compare ideas before sampling.">
+  <title>Drape Studio · See the shape of your idea</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg"><link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#studio">Skip to design studio</a>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Drape Studio home"><span class="brand-symbol">d.</span><span>DRAPE<span class="brand-studio">STUDIO</span></span></a>
+    <nav class="topnav" aria-label="Workspace"><button class="nav-btn active" data-page="studio">Design studio</button><button class="nav-btn" data-page="lookbook">Lookbook <span id="saved-count">0</span></button></nav>
+    <div class="header-end"><span class="demo-pill">BROWSER DEMO</span><button class="icon-button" id="help" aria-label="How this demo works">?</button></div>
+  </header>
+  <main id="studio" class="studio">
+    <section class="controls panel" aria-label="Garment controls">
+      <div class="panel-heading"><span class="eyebrow">YOUR DESIGN</span><h1>Start with a silhouette.</h1><p>A little change. A new possibility.</p></div>
+      <div class="control-section"><h2>Garment</h2><div id="garments" class="garment-options"></div></div>
+      <div class="control-section"><h2>Shape & proportions</h2>
+        <label class="range-label" for="length">Garment length <output id="length-value">98 cm</output></label><input id="length" type="range" min="40" max="118" value="98">
+        <label class="range-label" for="flare">Hem flare <output id="flare-value">65%</output></label><input id="flare" type="range" min="0" max="100" value="65">
+        <label class="range-label" for="ease">Added ease <output id="ease-value">12</output></label><input id="ease" type="range" min="0" max="40" value="12">
+        <p class="helper">Template dimensions; not a sewing pattern.</p>
+      </div>
+      <div class="control-section"><h2>Colour & finish</h2><div id="colours" class="swatches" aria-label="Garment colour"></div>
+        <label class="select-label" for="pattern">Surface pattern</label><select id="pattern"><option value="solid">Solid colour</option><option value="stripe">Fine stripe</option><option value="check">Woven check</option></select>
+      </div>
+      <details class="control-section"><summary>Reference mannequin</summary><p class="helper">A stylised 176 cm mannequin. Width changes are illustrative, not standard clothing sizes.</p><label class="range-label" for="body">Body width <output id="body-value">100%</output></label><input id="body" type="range" min="85" max="120" value="100"></details>
+      <button class="text-button reset-design" id="reset">Reset design</button>
+    </section>
+    <section class="stage-wrap" aria-label="3D garment preview">
+      <div class="stage-heading"><div><span class="eyebrow">VIRTUAL FITTING ROOM</span><h2 id="design-title">The A-line edit</h2></div><span class="preview-badge">Experimental drape</span></div>
+      <div id="viewer" class="viewer"><div id="loading" class="loading"><span class="loader"></span>Preparing your studio…</div></div>
+      <div class="stage-caption"><span id="fabric-status" role="status">Loading 3D preview…</span><span>Drag to rotate · scroll or pinch to zoom</span></div>
+      <div class="stage-tools"><div class="segmented" aria-label="Camera view"><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="back">Back</button></div><div class="tool-group"><button id="zoom-in" class="icon-button" aria-label="Zoom in">+</button><button id="zoom-out" class="icon-button" aria-label="Zoom out">−</button><button id="wireframe" class="icon-button grid-icon" aria-label="Toggle mesh view" aria-pressed="false">▦</button><button id="pause" class="icon-button" aria-label="Pause simulation" aria-pressed="false">Ⅱ</button></div></div>
+      <div class="mobile-save"><button class="primary" data-save>Save this design</button></div>
+    </section>
+    <aside class="materials panel" aria-label="Fabric and design review">
+      <div class="panel-heading"><span class="eyebrow">MAKE IT YOURS</span><h2>Feel the difference.</h2><p>Explore how a fabric changes the form.</p></div>
+      <div id="fabrics" class="fabric-options"></div>
+      <details class="control-section fabric-tuning"><summary>Adjust fabric behaviour</summary>
+        <p class="helper">Illustrative settings, not measurements of a real textile.</p>
+        <label class="range-label" for="weight">Nominal weight <output id="weight-value">140 g/m²</output></label><input id="weight" type="range" min="60" max="400" value="140">
+        <label class="range-label" for="stretch">Stretch response <output id="stretch-value">12%</output></label><input id="stretch" type="range" min="0" max="100" value="12">
+        <label class="range-label" for="stiffness">Bending stiffness <output id="stiffness-value">62%</output></label><input id="stiffness" type="range" min="0" max="100" value="62">
+      </details>
+      <label class="toggle-row" for="breeze"><span>Gentle breeze<small>Explore movement</small></span><input id="breeze" type="checkbox" role="switch"></label>
+      <div class="review-box"><span class="eyebrow">WORTH MAKING?</span><h3>Keep the ideas you love.</h3><p>Save a view, add a note and shortlist your next sample.</p><button class="primary" data-save>Save this design</button><div class="review-actions"><button id="download" class="text-button">Download image</button><button id="share" class="text-button">Share design</button></div></div>
+      <div class="truth-note"><span aria-hidden="true">ⓘ</span><p>For exploring ideas. Validate fit and drape with a physical sample.<button class="text-button" id="limits">About the simulation</button></p></div>
+    </aside>
+  </main>
+  <main id="lookbook" class="lookbook" hidden>
+    <div class="lookbook-heading"><div><span class="eyebrow">YOUR CREATIVE SHORTLIST</span><h1>Ideas worth a second look.</h1><p>Saved on this device. Compare the details before you make a sample.</p></div><button class="primary" data-page="studio">Create a design</button></div>
+    <div class="lookbook-toolbar"><div class="segmented" aria-label="Filter saved designs"><button class="selected" data-filter="all">All designs</button><button data-filter="shortlist">Shortlist</button><button data-filter="revise">Revise</button><button data-filter="reject">Pass</button></div><div class="toolbar-actions"><button id="compare" class="secondary" disabled>Compare (0/2)</button><button id="export" class="secondary">Export</button><button id="import" class="secondary">Import</button><input type="file" id="import-file" accept="application/json,.json" hidden></div></div>
+    <div id="saved-grid" class="saved-grid"></div>
+  </main>
+  <footer class="app-footer"><span>Made for the moments before making.</span><span>Prototype 0.1 <span aria-hidden="true">·</span> Your designs stay on your device</span></footer>
+  <dialog id="dialog"></dialog><div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">Drape Studio needs JavaScript to show its interactive preview.</p></noscript>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
