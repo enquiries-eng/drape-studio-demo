@@ -1,17 +1,9 @@
-import { GARMENTS, normaliseDesign } from './design.js';
+import { normaliseDesign } from './design.js';
+import {bodyProfile,bodySection,legSection} from './body.js';
 
 // Small position-based cloth demonstrator. Parameters are relative and uncalibrated.
 // It does not implement self-collision, cutting/sewing, measured textile calibration,
 // pressure analysis, or production pattern reconstruction.
-export function bodyRadius(y, size=1) {
-  const profile = [[.80,.135],[.88,.185],[.96,.174],[1.04,.132],[1.12,.142],[1.23,.184],[1.34,.183],[1.41,.20],[1.46,.16]];
-  if(y<profile[0][0] || y>profile.at(-1)[0]) return 0;
-  for(let i=1;i<profile.length;i++) if(y<=profile[i][0]) {
-    const [ya,ra]=profile[i-1], [yb,rb]=profile[i];
-    return (ra+(rb-ra)*(y-ya)/(yb-ya))*size;
-  }
-  return 0;
-}
 export class Cloth {
   constructor(design, columns=48, rows=30) {
     this.design = normaliseDesign(design);
@@ -21,24 +13,34 @@ export class Cloth {
     this.rest=new Float32Array(this.count*3);
     this.pinned=new Uint8Array(this.count);
     this.constraints=[]; this.time=0; this.ticks=0;
-    const d=this.design, top=GARMENTS[d.garment].top, size=d.body/100;
+    const d=this.design;
+    this.body=bodyProfile(d);this.fitBody=bodyProfile(d,true);
+    const top=this.body.garmentTop,fit=this.fitBody;
     for(let row=0;row<=rows;row++) {
       const t=row/rows, y=top-t*d.length/100;
       let radius;
-      if(d.garment==='skirt') radius=(.144 + .11*t + .15*d.flare/100*t)*size + d.ease/1200;
-      else if(y>=1.02) radius=bodyRadius(y,size)+.012+d.ease/1800;
-      else radius=(.155+.035*Math.min(1,(1.02-y)/.2)+d.flare/100*(1.02-y)*.33)*size+d.ease/1300;
+      const section=bodySection(y,fit);
+      if(y>=fit.hipY && section)radius=section.rx+.012+d.ease/1800;
+      else radius=fit.hips+.012+d.ease/1300+d.flare/100*Math.max(0,fit.hipY-y)*.38;
+      const depth=section&&y>=fit.hipY?section.rz+.012+d.ease/1800:radius*.74;
       for(let col=0;col<columns;col++) {
         const theta=col/columns*Math.PI*2;
         const pleat=Math.sin(theta*12)*(.002+t*t*.009);
         const idx=(row*columns+col)*3;
         this.positions[idx]=Math.sin(theta)*(radius+pleat);
         this.positions[idx+1]=y;
-        this.positions[idx+2]=Math.cos(theta)*(radius*.68+pleat);
+        this.positions[idx+2]=Math.cos(theta)*(depth+pleat);
         if(row===0) this.pinned[row*columns+col]=1;
       }
     }
     this.rest.set(this.positions); this.previous.set(this.positions);
+    this.support=this.positions.slice(0,columns*3);
+    const supportSection=bodySection(top,this.body);
+    if(supportSection)for(let c=0;c<columns;c++){
+      const k=c*3,rx=supportSection.rx+.009,rz=supportSection.rz+.009;
+      const distance=Math.sqrt((this.support[k]/rx)**2+(this.support[k+2]/rz)**2);
+      if(distance<1&&distance>0){this.support[k]/=distance;this.support[k+2]/=distance;}
+    }
     const add=(a,b,kind)=>{
       let dist=0; for(let k=0;k<3;k++)dist+=(this.rest[a*3+k]-this.rest[b*3+k])**2;
       this.constraints.push({a,b,length:Math.sqrt(dist),kind,lambda:0});
@@ -83,25 +85,25 @@ export class Cloth {
         p[b]-=wb*s*x;p[b+1]-=wb*s*y;p[b+2]-=wb*s*z;
       }
       this.collide();
-      for(let i=0;i<this.columns*3;i++)p[i]=this.rest[i];
+      for(let i=0;i<this.columns*3;i++)p[i]=this.support[i];
     }
   }
   collide() {
-    const p=this.positions,size=this.design.body/100;
+    const p=this.positions;
     for(let i=this.columns;i<this.count;i++) {
       const k=i*3,y=p[k+1];
-      let rx=bodyRadius(y,size);
-      if(rx>0) {
-        rx+=.009;
-        const rz=rx*.68+.008;
+      const section=bodySection(y,this.body);
+      if(section) {
+        const rx=section.rx+.009,rz=section.rz+.009;
         const len=Math.sqrt((p[k]/rx)**2+(p[k+2]/rz)**2);
         if(len<1 && len>1e-6){p[k]/=len;p[k+2]/=len;}
       }
       // Lower-body capsule approximation. No cloth self-collision is claimed.
-      if(y<.88 && y>.07)for(const side of [-1,1]) {
-        const cx=side*.09*size, rxLeg=(.055+.025*Math.min(1,y/.8))*size;
+      const leg=legSection(y,this.body);
+      if(leg)for(const side of [-1,1]) {
+        const cx=side*this.body.legSpread, rxLeg=leg.rx+.006;
         const dx=p[k]-cx, dz=p[k+2];
-        const len=Math.sqrt((dx/rxLeg)**2+(dz/(rxLeg*.95))**2);
+        const len=Math.sqrt((dx/rxLeg)**2+(dz/(leg.rz+.006))**2);
         if(len<1 && len>1e-6){p[k]=cx+dx/len;p[k+2]=dz/len;}
       }
       p[k+1]=Math.max(.035,p[k+1]);

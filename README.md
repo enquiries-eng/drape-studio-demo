@@ -13,7 +13,9 @@ No account is needed. Choose a silhouette, adjust its proportions and fabric beh
 - Three supported templates: an A-line bandeau dress, a column bandeau dress, and a waist-supported skirt.
 - A real-time 3D mannequin and experimental gravity/stretch/bend cloth simulation.
 - A CPU-rendered compatibility view when WebGL 2 is unavailable; it uses the same simulated geometry with simpler lighting.
-- Four illustrative fabric presets, adjustable length, flare, ease and mannequin width.
+- Four illustrative fabric presets, adjustable length, flare and ease, plus independent body measurements.
+- Women’s model: bust, waist, hips and height. Men’s model: chest, waist and inside-leg length. Extra controls cover shoulders and other proportions.
+- A smoother human-shaped mannequin with a body-only view. Body changes retain the template cut; a separate refit action updates its reference proportions.
 - Colours, stripe/check patterns, front/side/back views, zoom, mesh view, pause and breeze.
 - Local lookbook with notes, shortlist/revise/pass decisions, comparison, JSON import/export and image export.
 - Design links that share settings without exposing saved notes or the lookbook.
@@ -22,13 +24,13 @@ No account is needed. Choose a silhouette, adjust its proportions and fabric beh
 
 ## Accuracy and limitations
 
-This is a concept-development demo, not production CAD or a validated textile model. Cloth uses a compact position-based solver with approximate body collisions. Fabric parameters are uncalibrated. Garments are supported tube templates; they are not assembled from sewing patterns. There is no cloth self-collision, pressure measurement, arbitrary pattern import, photo-to-pattern conversion, verified size grading or walking model. Fabric weight is nominal and behaviour controls are relative, not lab measurements.
+This is a concept-development demo, not production CAD or a validated textile model. Cloth uses a compact position-based solver with approximate body collisions. Fabric parameters are uncalibrated. Garments are supported tube templates; they are not assembled from sewing patterns. There is no cloth self-collision, pressure measurement, arbitrary pattern import, photo-to-pattern conversion, verified size grading or walking model. Fabric weight is nominal and behaviour controls are relative, not lab measurements. Body circumferences are represented by smooth elliptical sections; these are configurable reference bodies, not scans or validated anthropometric models. Inside-leg means inseam. Entering measurements does not establish fit accuracy.
 
 Use the demo to explore and shortlist ideas. Confirm actual fit, construction and drape with measured materials and physical samples. A production solver and calibration/validation programme remain later work.
 
 ## Privacy and storage
 
-No account, analytics, upload server or external image-generation service is used. Designs and screenshots remain in this browser's local storage. Other testers cannot see them. Clearing storage or changing browsers/devices can erase or separate the collection; export a JSON backup first. Imports are validated. Up to 24 designs can be stored. A share link includes the current garment settings only; whoever has the link can read those settings.
+No account, analytics, upload server or external image-generation service is used. Designs and screenshots remain in this browser's local storage. Other testers cannot see them. Clearing storage or changing browsers/devices can erase or separate the collection; export a JSON backup first. Imports are validated. Up to 24 designs can be stored. A share link includes current garment settings and body measurements; whoever has the link can read those settings.
 
 ## Build and test
 
@@ -58,12 +60,13 @@ GitHub Actions builds a **debug APK** on pushes to `main`. A successful run cont
 ## Structure
 
 - `src/design.js`: bounded design data, import validation and shared links.
+- `src/body.js`: shared body profiles for mannequin geometry and cloth collisions.
 - `src/cloth.js`: isolated experimental cloth solver.
 - `src/viewer.js`: Three.js rendering, mannequin and camera interaction.
 - `src/canvas-renderer.js`: Canvas-based compatibility rendering for restricted browsers.
 - `src/app.js`: controls, lookbook and native/web export behaviour.
 - `public/`: interface, styles, icons and progressive web app assets.
-- `tests/`: solver stability, fixed supports, extreme inputs and import/link handling.
+- `tests/`: solver stability, fixed supports, independent body dimensions, fixed garment cuts, extreme inputs and import/link handling.
 - `android/`: native wrapper and platform configuration.
 
 ## Next production milestones

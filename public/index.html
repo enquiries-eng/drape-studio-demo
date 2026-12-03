@@ -17,6 +17,14 @@
   <main id="studio" class="studio">
     <section class="controls panel" aria-label="Garment controls">
       <div class="panel-heading"><span class="eyebrow">YOUR DESIGN</span><h1>Start with a silhouette.</h1><p>A little change. A new possibility.</p></div>
+      <div class="control-section body-controls"><h2>Body measurements</h2>
+        <label class="select-label" for="body-type">Reference body</label><select id="body-type"><option value="women">Women’s model</option><option value="men">Men’s model</option></select>
+        <div id="body-measurements"></div>
+        <details class="more-measurements"><summary>More proportions</summary><div id="body-extra"></div></details>
+        <label class="toggle-row" for="body-only"><span>View body without garment</span><input id="body-only" type="checkbox" role="switch"></label>
+        <p class="helper">Circumferences in cm. Changing the body keeps the garment cut fixed.</p>
+        <button id="refit" class="secondary refit">Refit template to this body</button>
+      </div>
       <div class="control-section"><h2>Garment</h2><div id="garments" class="garment-options"></div></div>
       <div class="control-section"><h2>Shape & proportions</h2>
         <label class="range-label" for="length">Garment length <output id="length-value">98 cm</output></label><input id="length" type="range" min="40" max="118" value="98">
@@ -27,7 +35,7 @@
       <div class="control-section"><h2>Colour & finish</h2><div id="colours" class="swatches" aria-label="Garment colour"></div>
         <label class="select-label" for="pattern">Surface pattern</label><select id="pattern"><option value="solid">Solid colour</option><option value="stripe">Fine stripe</option><option value="check">Woven check</option></select>
       </div>
-      <details class="control-section"><summary>Reference mannequin</summary><p class="helper">A stylised 176 cm mannequin. Width changes are illustrative, not standard clothing sizes.</p><label class="range-label" for="body">Body width <output id="body-value">100%</output></label><input id="body" type="range" min="85" max="120" value="100"></details>
+
       <button class="text-button reset-design" id="reset">Reset design</button>
     </section>
     <section class="stage-wrap" aria-label="3D garment preview">
@@ -56,7 +64,7 @@
     <div class="lookbook-toolbar"><div class="segmented" aria-label="Filter saved designs"><button class="selected" data-filter="all">All designs</button><button data-filter="shortlist">Shortlist</button><button data-filter="revise">Revise</button><button data-filter="reject">Pass</button></div><div class="toolbar-actions"><button id="compare" class="secondary" disabled>Compare (0/2)</button><button id="export" class="secondary">Export</button><button id="import" class="secondary">Import</button><input type="file" id="import-file" accept="application/json,.json" hidden></div></div>
     <div id="saved-grid" class="saved-grid"></div>
   </main>
-  <footer class="app-footer"><span>Made for the moments before making.</span><span>Prototype 0.1 <span aria-hidden="true">·</span> Your designs stay on your device</span></footer>
+  <footer class="app-footer"><span>Made for the moments before making.</span><span>Prototype 0.2 <span aria-hidden="true">·</span> Your designs stay on your device</span></footer>
   <dialog id="dialog"></dialog><div id="toast" class="toast" role="status" aria-live="polite"></div>
   <noscript><p class="noscript">Drape Studio needs JavaScript to show its interactive preview.</p></noscript>
   <script type="module" src="./app.js"></script>
