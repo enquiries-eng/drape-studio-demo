@@ -44,7 +44,7 @@ export function humanPositions(design){
 export function createHuman(design,material){
   const {positions,indices,body,model}=humanPositions(design),group=new THREE.Group();
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setIndex(new THREE.BufferAttribute(indices,1));geometry.computeVertexNormals();
-  const shorts=[],skin=[];for(let i=0;i<indices.length;i+=3){const tri=[indices[i],indices[i+1],indices[i+2]];const covered=tri.every(v=>positions[v*3+1]<body.waistY-.025&&positions[v*3+1]>body.crotch-.12);(covered?shorts:skin).push(...tri);}
+  const shorts=[],skin=[];for(let i=0;i<indices.length;i+=3){const tri=[indices[i],indices[i+1],indices[i+2]];const covered=tri.every(v=>regions[v*5]+regions[v*5+1]<40&&positions[v*3+1]<body.waistY-.025&&positions[v*3+1]>body.crotch-.12);(covered?shorts:skin).push(...tri);}
   geometry.setIndex(skin);const underwearGeometry=geometry.clone();underwearGeometry.setIndex(shorts);const underwear=new THREE.Mesh(underwearGeometry,new THREE.MeshStandardMaterial({color:'#66616c',roughness:.9}));underwear.userData.smoothSoftware=true;group.add(underwear);
   const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.smoothSoftware=true;group.add(mesh);
   const sclera=new THREE.MeshStandardMaterial({color:'#eee9dc',roughness:.4}),iris=new THREE.MeshStandardMaterial({color:'#5b4837',roughness:.45}),pupil=new THREE.MeshStandardMaterial({color:'#171514',roughness:.3});

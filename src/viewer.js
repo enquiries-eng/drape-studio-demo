@@ -74,7 +74,7 @@ export class Viewer {
   }
   updateGeometry(){
     const {columns,rows,positions}=this.cloth,arr=this.garment.geometry.attributes.position.array;
-    for(let r=0;r<=rows;r++)for(let c=0;c<=columns;c++){
+    if(this.cloth.pattern)arr.set(positions);else for(let r=0;r<=rows;r++)for(let c=0;c<=columns;c++){
       const source=(r*columns+c%columns)*3,dest=(r*(columns+1)+c)*3;
       arr[dest]=positions[source];arr[dest+1]=positions[source+1];arr[dest+2]=positions[source+2];
     }
