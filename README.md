@@ -12,6 +12,7 @@ No account is needed. Choose a silhouette, adjust its proportions and fabric beh
 
 - Three supported templates: an A-line bandeau dress, a column bandeau dress, and a waist-supported skirt.
 - A real-time 3D mannequin and experimental gravity/stretch/bend cloth simulation.
+- A CPU-rendered compatibility view when WebGL 2 is unavailable; it uses the same simulated geometry with simpler lighting.
 - Four illustrative fabric presets, adjustable length, flare, ease and mannequin width.
 - Colours, stripe/check patterns, front/side/back views, zoom, mesh view, pause and breeze.
 - Local lookbook with notes, shortlist/revise/pass decisions, comparison, JSON import/export and image export.
@@ -59,6 +60,7 @@ GitHub Actions builds a **debug APK** on pushes to `main`. A successful run cont
 - `src/design.js`: bounded design data, import validation and shared links.
 - `src/cloth.js`: isolated experimental cloth solver.
 - `src/viewer.js`: Three.js rendering, mannequin and camera interaction.
+- `src/canvas-renderer.js`: Canvas-based compatibility rendering for restricted browsers.
 - `src/app.js`: controls, lookbook and native/web export behaviour.
 - `public/`: interface, styles, icons and progressive web app assets.
 - `tests/`: solver stability, fixed supports, extreme inputs and import/link handling.

@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Cloth, bodyRadius } from './cloth.js';
 import { FABRICS } from './design.js';
+import { CanvasRenderer } from './canvas-renderer.js';
 
 export class Viewer {
   constructor(container, design, onStatus) {
     this.container=container; this.onStatus=onStatus;this.running=true;this.breeze=false;this.wire=false;
     this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#edf0f3');
-    this.renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+    try{this.renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});}
+    catch{this.renderer=new CanvasRenderer();this.onStatus=status=>onStatus('Compatibility view · '+status);}
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7));
     this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;
@@ -26,7 +28,7 @@ export class Viewer {
     const stage=new THREE.Mesh(new THREE.CylinderGeometry(.49,.52,.035,96),new THREE.MeshStandardMaterial({color:'#dce1e6',roughness:.8}));
     stage.position.y=-.018;stage.receiveShadow=true;this.scene.add(stage);
     const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:'#edf0f3',roughness:1}));
-    floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;this.scene.add(floor);
+    floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;floor.userData.skipSoftware=true;this.scene.add(floor);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.64,.642,96),new THREE.MeshBasicMaterial({color:'#c9d0d8',side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=-.035;this.scene.add(ring);
     this.avatarMaterial=new THREE.MeshStandardMaterial({color:'#c8ced4',roughness:.65,metalness:.08});
     this.clothMaterial=new THREE.MeshPhysicalMaterial({side:THREE.DoubleSide,roughness:.75,metalness:0,sheen:.8,sheenRoughness:.75});
@@ -49,7 +51,7 @@ export class Viewer {
       const y=.8+r/rows*.66, radius=bodyRadius(y,size);
       for(let s=0;s<=segments;s++){
         const a=s/segments*Math.PI*2;vertices.push(Math.sin(a)*radius,y,Math.cos(a)*radius*.68);
-        if(r<rows&&s<segments){const i=r*(segments+1)+s;indices.push(i,i+segments+1,i+1,i+1,i+segments+1,i+segments+2);}
+        if(r<rows&&s<segments){const i=r*(segments+1)+s;indices.push(i,i+1,i+segments+1,i+1,i+segments+2,i+segments+1);}
       }
     }
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
@@ -73,7 +75,7 @@ export class Viewer {
     const {columns,rows}=this.cloth,positions=new Float32Array((columns+1)*(rows+1)*3),uv=[],indices=[];
     for(let r=0;r<=rows;r++)for(let c=0;c<=columns;c++) {
       uv.push(c/columns,r/rows);
-      if(r<rows&&c<columns){const i=r*(columns+1)+c;indices.push(i,i+1,i+columns+1,i+1,i+columns+2,i+columns+1);}
+      if(r<rows&&c<columns){const i=r*(columns+1)+c;indices.push(i,i+columns+1,i+1,i+1,i+columns+1,i+columns+2);}
     }
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.setIndex(indices);
     this.garment=new THREE.Mesh(geometry,this.clothMaterial);this.garment.castShadow=true;this.garment.receiveShadow=true;this.garment.frustumCulled=false;this.scene.add(this.garment);
